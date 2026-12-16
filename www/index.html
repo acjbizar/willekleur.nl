@@ -8,7 +8,7 @@
     <meta name="theme-color" content="black">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:creator" content="@ACJ">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta property="fb:admins" content="509248955">
     <meta property="og:description" content="Website + domeinnaam, 2013. Vereist JavaScript-ondersteuning.">
     <meta property="og:image" content="https://willekleur.nl/image.jpg">
@@ -25,12 +25,17 @@
     <link rel="manifest" href="https://willekleur.nl/manifest.webmanifest">
     <link rel="shortcut icon" href="https://willekleur.nl/icon.png">
     <style>
-        *{border:0;margin:0;outline:0;padding:0}
-        html{background:#000}
+        html,body{height:100%;margin:0}
+        html{background:#000;color:#fff}
+        #artwork{appearance:none;-webkit-appearance:none;background:transparent;border:0;cursor:pointer;display:block;height:100%;margin:0;padding:0;width:100%;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+        #artwork:disabled{display:none}
+        #artwork:focus{outline:2px solid #fff;outline-offset:-4px;box-shadow:inset 0 0 0 6px #000}
+        #artwork:focus:not(:focus-visible){outline:none;box-shadow:none}
+        noscript{display:block;padding:1em;font:1rem sans-serif}
     </style>
     <script type="application/ld+json">
         {
-            "@context": "http://schema.org",
+            "@context": "https://schema.org",
             "@type": "VisualArtwork",
             "name": "Willekleur",
             "image": "https://willekleur.nl/apple-touch-icon-precomposed.png",
@@ -45,41 +50,115 @@
             ],
             "artform": "website",
             "accessModeSufficient": "visual",
-            "interactivityType": "expositive"
+            "interactivityType": "mixed",
+            "dateCreated": "2013",
+            "inLanguage": "nl"
         }
     </script>
 </head>
 <body>
+<button id="artwork" type="button" aria-label="Kleurverloop pauzeren" disabled></button>
 <noscript>
     <p><i>JavaScript</i>-ondersteuning vereist.</p>
 </noscript>
-<script src=https://ajax.googleapis.com/ajax/libs/jquery/1.9.1/jquery.min.js></script>
-<script src=https://ajax.googleapis.com/ajax/libs/jqueryui/1.10.2/jquery-ui.min.js></script>
-<script async src="https://www.googletagmanager.com/gtag/js?id=UA-6227584-61"></script>
 <script>
+    (function () {
+        "use strict";
 
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
+        var root = document.documentElement;
+        var control = document.getElementById("artwork");
+        var from = [0, 0, 0];
+        var to;
+        var duration;
+        var elapsed = 0;
+        var current = from.slice();
+        var lastTime = null;
+        var pending = null;
+        var paused = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+        var requestFrame = window.requestAnimationFrame;
+        var cancelFrame = window.cancelAnimationFrame;
 
-    gtag('config', 'UA-6227584-61');
+        if (!requestFrame || !cancelFrame) {
+            requestFrame = function (callback) {
+                return window.setTimeout(function () { callback(new Date().getTime()); }, 1000 / 60);
+            };
+            cancelFrame = function (id) { window.clearTimeout(id); };
+        }
 
-    $(document).ready(function()
-    {
-        color();
-    });
+        function nextColor() {
+            from = current.slice();
+            to = [
+                Math.floor(Math.random() * 256),
+                Math.floor(Math.random() * 256),
+                Math.floor(Math.random() * 256)
+            ];
+            duration = Math.round(Math.random() * 10000 + 500);
+            elapsed = 0;
+        }
 
-    function color()
-    {
-        $('html').animate({
-            backgroundColor: "rgb(" + Math.floor(Math.random() * 255) + ", " + Math.floor(Math.random() * 255) + ", " + Math.floor(Math.random() * 255) + ")",
-        }, Math.round(Math.random() * 10000 + 500), function() {
+        function paint(progress) {
+            // Preserve the original swing easing.
+            var eased = (1 - Math.cos(Math.PI * progress)) / 2;
+            for (var i = 0; i < 3; i++) {
+                current[i] = from[i] + (to[i] - from[i]) * eased;
+            }
+            root.style.backgroundColor = "rgb(" + current.map(function (value) {
+                return Math.round(value);
+            }).join(", ") + ")";
+        }
 
-            color();
+        function schedule() {
+            if (!paused && !document.hidden && pending === null) {
+                pending = requestFrame.call(window, frame);
+            }
+        }
 
-        });
-    }
+        function cancel() {
+            if (pending !== null) {
+                cancelFrame.call(window, pending);
+                pending = null;
+            }
+            lastTime = null;
+        }
 
+        function frame(time) {
+            pending = null;
+            if (paused || document.hidden) { lastTime = null; return; }
+            if (lastTime !== null) {
+                elapsed = Math.min(duration, elapsed + Math.max(0, time - lastTime));
+                paint(elapsed / duration);
+                if (elapsed === duration) { nextColor(); }
+            }
+            lastTime = time;
+            schedule();
+        }
+
+        function updateControl() {
+            control.setAttribute("aria-label", paused ? "Kleurverloop hervatten" : "Kleurverloop pauzeren");
+        }
+
+        nextColor();
+        if (paused) {
+            // A static random color instead of motion for reduced-motion users.
+            paint(1);
+            nextColor();
+        }
+
+        control.disabled = false;
+        updateControl();
+        control.onclick = function () {
+            paused = !paused;
+            updateControl();
+            if (paused) { cancel(); } else { schedule(); }
+        };
+
+        if (document.addEventListener) {
+            document.addEventListener("visibilitychange", function () {
+                if (document.hidden) { cancel(); } else { schedule(); }
+            }, false);
+        }
+        schedule();
+    }());
 </script>
 </body>
 </html>
