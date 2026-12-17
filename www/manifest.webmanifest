@@ -1,5 +1,5 @@
 {
-  "$schema": "https:\/\/json.schemastore.org\/web-manifest-combined.json",
+  "$schema": "https://json.schemastore.org/web-manifest-combined.json",
   "lang": "nl",
   "dir": "ltr",
   "name": "Willekleur",
@@ -14,6 +14,6 @@
   "start_url": ".",
   "scope": "/",
   "id": "https://willekleur.nl/",
-  "theme_color": "white",
+  "theme_color": "black",
   "background_color": "black"
 }
